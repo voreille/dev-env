@@ -40,6 +40,15 @@ package_for() {
 		'
 }
 
+files="$(missing_files | sort -u)"
+if [[ -z "$files" ]]; then
+	exit 1
+fi
+
+# The online repo refuses an outdated tlmgr ("tlmgr itself needs to be updated"), which happens
+# whenever CTAN ships a new one after TinyTeX was installed. No-op when it is current.
+tlmgr update --self
+
 installed="$(tlmgr info --only-installed --data name)"
 packages=()
 while IFS= read -r file; do
@@ -49,7 +58,7 @@ while IFS= read -r file; do
 	elif ! grep -qx "$pkg" <<<"$installed" && [[ " ${packages[*]} " != *" $pkg "* ]]; then
 		packages+=("$pkg")
 	fi
-done < <(missing_files | sort -u)
+done <<<"$files"
 
 if [[ ${#packages[@]} -eq 0 ]]; then
 	exit 1

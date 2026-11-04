@@ -385,8 +385,6 @@ install_tinytex() {
 			"$TMP/tinytex.tar.xz"
 		tar -xJf "$TMP/tinytex.tar.xz" -C "$TMP/tinytex"
 		mv "$TMP/tinytex/.TinyTeX" "$dst"
-		# The bundle is older than the package repo, which refuses an outdated tlmgr.
-		"$tlmgr" update --self
 	fi
 	ln -sfn "$dst" "$OPT_DIR/tinytex"
 
@@ -397,6 +395,9 @@ install_tinytex() {
 	done
 	if [[ ${#missing[@]} -gt 0 ]]; then
 		echo "Installing TeX packages: ${missing[*]}"
+		# The package repo refuses an outdated tlmgr: the bundle is older than the repo, and CTAN
+		# ships new tlmgr versions after install. No-op when it is current.
+		"$tlmgr" update --self
 		"$tlmgr" install "${missing[@]}"
 	fi
 }
