@@ -808,7 +808,9 @@ require("lazy").setup({
 			"nvim-treesitter/nvim-treesitter",
 		},
 		opts = {
-			max_lines = 3,
+			max_lines = 5,
+			-- One line per scope, so class + method + inner blocks all fit.
+			multiline_threshold = 1,
 			mode = "cursor",
 		},
 	},
