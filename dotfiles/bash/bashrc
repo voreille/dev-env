@@ -40,3 +40,19 @@ y() {
 if [ -f "$HOME/dev-env/dotfiles/bash/functions.sh" ]; then
     source "$HOME/dev-env/dotfiles/bash/functions.sh"
 fi
+
+# fzf shell integration. Skipped on machines where fzf is not installed yet.
+if command -v fzf >/dev/null; then
+    # Ctrl-R: fuzzy history, Ctrl-T: insert a file path, Alt-C: cd into a dir,
+    # **<Tab>: fuzzy completion (e.g. nvim **<Tab>, cd **<Tab>, kill **<Tab>).
+    eval "$(fzf --bash)"
+    # File list for plain `fzf`: fd includes hidden files, skips .git and respects .gitignore.
+    export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+    # Ctrl-T uses the same file list.
+    export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+    # **<Tab> calls these instead of the variables above: files+dirs, then dirs only (cd **<Tab>).
+    _fzf_compgen_path() { fd --hidden --follow --exclude .git . "$1"; }
+    _fzf_compgen_dir() { fd --type d --hidden --follow --exclude .git . "$1"; }
+    # **<Tab> only works for known command names; aliases are not expanded, so add `v` (nvim).
+    _fzf_setup_completion path v
+fi
