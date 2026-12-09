@@ -659,6 +659,25 @@ require("lazy").setup({
 			end
 			add_remote_python_targets(dap)
 
+			-- REPL: `.p <expr>` runs print(<expr>), plain str() output instead of the variable tree.
+			-- `.df <expr>` prints a DataFrame summary: shape, dtypes, head, columns with nulls.
+			-- Wrapped in a lambda so <expr> is evaluated once and no names leak into the frame.
+			local df_summary = [[(lambda d: print(f"shape: {d.shape}\n\n{d.dtypes.to_string()}\n\n]]
+				.. [[{d.head().to_string()}\n\nnulls:\n]]
+				.. [[{(lambda n: n[n > 0].to_string() if n.any() else 'none')(d.isna().sum())}"))(%s)]]
+			-- Assign on the module itself: dap.repl is a read-only proxy (writes don't reach it).
+			local repl = require("dap.repl")
+			repl.commands = vim.tbl_extend("force", repl.commands, {
+				custom_commands = {
+					[".p"] = function(expr)
+						repl.execute("print(" .. expr .. ")")
+					end,
+					[".df"] = function(expr)
+						repl.execute(df_summary:format(expr))
+					end,
+				},
+			})
+
 			dapui.setup({
 				expand_lines = false,
 
