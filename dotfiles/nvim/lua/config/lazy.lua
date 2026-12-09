@@ -97,6 +97,73 @@ local function add_remote_python_targets(dap)
 	end
 end
 
+-- IPython REPL for vim-slime: an nvim terminal in its own tab (<leader>iu), code on the left.
+local ipython = { tab = nil, job = nil }
+
+local function ipython_running()
+	return ipython.job ~= nil and vim.fn.jobwait({ ipython.job }, 0)[1] == -1
+end
+
+local function ipython_cmd()
+	-- uv projects get IPython on the fly; otherwise the project/conda python must have it.
+	if vim.fn.filereadable("pyproject.toml") == 1 or vim.fn.filereadable("uv.lock") == 1 then
+		return { "uv", "run", "--with", "ipython", "ipython" }
+	end
+	return { project_python(), "-m", "IPython" }
+end
+
+-- Start IPython in the current window and make it slime's target.
+local function ipython_start()
+	vim.cmd.enew()
+	ipython.job = vim.fn.jobstart(ipython_cmd(), { term = true })
+	vim.g.slime_default_config = { jobid = ipython.job, pid = vim.fn.jobpid(ipython.job) }
+end
+
+local function ipython_tab()
+	if ipython.tab and vim.api.nvim_tabpage_is_valid(ipython.tab) then
+		vim.api.nvim_set_current_tabpage(ipython.tab)
+		if not ipython_running() then
+			-- IPython exited: restart it in the tab's terminal window (or the right-most one).
+			local wins = vim.api.nvim_tabpage_list_wins(0)
+			local win = wins[#wins]
+			for _, w in ipairs(wins) do
+				if vim.bo[vim.api.nvim_win_get_buf(w)].buftype == "terminal" then
+					win = w
+				end
+			end
+			vim.api.nvim_set_current_win(win)
+			ipython_start()
+			vim.cmd("wincmd p")
+		end
+		return
+	end
+	-- slime's TermOpen hook must exist before the terminal starts.
+	require("lazy").load({ plugins = { "vim-slime" } })
+	vim.cmd("tab split")
+	ipython.tab = vim.api.nvim_get_current_tabpage()
+	vim.cmd("rightbelow vsplit")
+	ipython_start()
+	vim.cmd("wincmd p")
+	-- Explorer on the left as in the editing tab, without taking focus.
+	require("lazy").load({ plugins = { "neo-tree.nvim" } })
+	pcall(vim.cmd, "Neotree show filesystem left")
+end
+
+-- For send keys: <Plug> mapping when IPython runs, else start it (sending to a REPL that is
+-- still booting would get lost).
+local function ipython_send(plug)
+	return function()
+		if ipython_running() then
+			return plug
+		end
+		vim.schedule(function()
+			ipython_tab()
+			vim.notify("IPython started; send again once its prompt is up")
+		end)
+		return ""
+	end
+end
+
 require("lazy").setup({
 	-- ── Editor UI ───────────────────────────────────────────────────────────
 	{
@@ -110,7 +177,7 @@ require("lazy").setup({
 				{ "<leader>f", group = "find/files" },
 				{ "<leader>g", group = "git" },
 				{ "<leader>l", group = "LSP" },
-				{ "<leader>r", group = "run" },
+				{ "<leader>i", group = "ipython" },
                 { "<leader>t", group = "tabs/tmux" },
 			},
 		},
@@ -1048,53 +1115,79 @@ require("lazy").setup({
 		ft = { "python" },
 
 		init = function()
-			vim.g.slime_target = "tmux"
 			vim.g.slime_no_mappings = 1
 
 			-- Accept both "#%%" and "# %%".
 			vim.g.slime_cell_delimiter = "#\\s*%%"
 
-			-- Your Alt-x side pane is tmux pane 2.
-			vim.g.slime_default_config = {
-				socket_name = "default",
-				target_pane = ":.2",
-			}
+			-- Send to the IPython terminal of the <leader>iu tab; ipython_start() points
+			-- slime_default_config at it, so restarting IPython needs no reconfiguration.
+			vim.g.slime_target = "neovim"
 			vim.g.slime_dont_ask_default = 1
 
-			vim.g.slime_python_ipython = 1
+			-- IPython >= 5 handles bracketed paste itself (slime_python_ipython/%cpaste would print
+			-- the paste escapes literally).
 			vim.g.slime_bracketed_paste = 1
 		end,
 
 		keys = {
 			{
-				"<leader>rc",
-				"<Plug>SlimeSendCell",
+				"<leader>iu",
+				function()
+					if vim.api.nvim_get_current_tabpage() == ipython.tab then
+						pcall(vim.cmd, "tabnext #")
+					else
+						ipython_tab()
+					end
+				end,
+				desc = "Switch to/from IPython tab",
+			},
+			{
+				"<leader>ic",
+				ipython_send("<Plug>SlimeSendCell"),
+				expr = true,
+				remap = true,
 				desc = "Run current Python cell",
 			},
 			{
-				"<leader>rl",
-				"<Plug>SlimeLineSend",
+				"<leader>il",
+				ipython_send("<Plug>SlimeLineSend"),
+				expr = true,
+				remap = true,
 				desc = "Run current line",
 			},
 			{
-				"<leader>rs",
-				"<Plug>SlimeRegionSend",
+				"<leader>is",
+				ipython_send("<Plug>SlimeRegionSend"),
 				mode = "x",
+				expr = true,
+				remap = true,
 				desc = "Run selected Python code",
 			},
 			{
-				"<leader>rj",
+				"<leader>ij",
 				function()
 					vim.fn.search("^#\\s*%%", "W")
 				end,
 				desc = "Next Python cell",
 			},
 			{
-				"<leader>rk",
+				"<leader>ik",
 				function()
 					vim.fn.search("^#\\s*%%", "bW")
 				end,
 				desc = "Previous Python cell",
+			},
+			{
+				"<leader>in",
+				function()
+					-- New "# %%" cell below the cursor, in insert mode on its first line.
+					local row = vim.api.nvim_win_get_cursor(0)[1]
+					vim.api.nvim_buf_set_lines(0, row, row, false, { "", "# %%", "" })
+					vim.api.nvim_win_set_cursor(0, { row + 3, 0 })
+					vim.cmd.startinsert()
+				end,
+				desc = "New Python cell",
 			},
 		},
 	},
