@@ -116,3 +116,16 @@ tconda() {
         "source \"$root/bin/activate\" \"$env\"" \
         C-m
 }
+
+# Start a Python script/module paused until a debugger attaches on port 5678
+# (override with DBG_PORT=...), e.g. a launch.json "attach" entry run from nvim-dap.
+# uv projects get debugpy via --with; otherwise the active env's python is used
+# (conda), which needs debugpy installed.
+dbg() {
+    local port="${DBG_PORT:-5678}"
+    if [ -f pyproject.toml ] || [ -f uv.lock ]; then
+        uv run --with debugpy python -m debugpy --listen "$port" --wait-for-client "$@"
+    else
+        python -m debugpy --listen "$port" --wait-for-client "$@"
+    fi
+}
