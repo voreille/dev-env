@@ -44,6 +44,10 @@ map({ "o", "x" }, "aq", "a`", { desc = "Around backticks" })
 -- buffer movement
 map("n", "<leader><leader>", "<C-^>", { desc = "Previous buffer" })
 
+-- Terminal buffers: double Esc leaves terminal mode (a single Esc still reaches fzf,
+-- Claude Code, etc.), then <C-h/j/k/l> and the rest work as in any buffer.
+map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
+
 -- send buffer to tmux
 local function send_buffer_to_tmux()
 	if not vim.env.TMUX then
