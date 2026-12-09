@@ -266,6 +266,7 @@ require("lazy").setup({
 				position = "left",
 				width = 34,
 				mappings = {
+					["<space>"] = "none", -- free Space for <leader> mappings inside Neo-tree
 					["l"] = "open",
 					["h"] = "close_node",
 					["Y"] = function(state)
@@ -715,19 +716,70 @@ require("lazy").setup({
 				numhl = "DapStoppedLine",
 			})
 
-			local function open_debug_ui()
-				pcall(vim.cmd, "Neotree close")
+			-- Debugging happens in its own tab: the editing tab (Neo-tree, splits) is left alone,
+			-- buffers are shared, and the tab stays open until closed with <leader>tq.
+			local debug_tab, debug_win
+
+			local function is_code_win(win)
+				local buf = vim.api.nvim_win_get_buf(win)
+				return vim.bo[buf].buftype == "" and vim.api.nvim_win_get_config(win).relative == ""
+			end
+
+			local function goto_debug_tab()
+				if debug_tab and vim.api.nvim_tabpage_is_valid(debug_tab) then
+					vim.api.nvim_set_current_tabpage(debug_tab)
+				else
+					-- Split from a code window, not from Neo-tree or a terminal.
+					if not is_code_win(0) then
+						pcall(vim.cmd, "wincmd p")
+					end
+					vim.cmd("tab split")
+					debug_tab = vim.api.nvim_get_current_tabpage()
+					debug_win = vim.api.nvim_get_current_win()
+				end
 				dapui.open()
+			end
+
+			-- Where to show the stopped line: always in the debug tab, in a window already showing
+			-- that file, else in the tab's code window. Never jumps to the editing tab.
+			dap.defaults.fallback.switchbuf = function(bufnr, line, column)
+				goto_debug_tab()
+				local win
+				for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+					if vim.api.nvim_win_get_buf(w) == bufnr then
+						win = w
+						break
+					end
+				end
+				if not win then
+					if not (debug_win and vim.api.nvim_win_is_valid(debug_win)) then
+						debug_win = vim.tbl_filter(is_code_win, vim.api.nvim_tabpage_list_wins(0))[1]
+					end
+					win = debug_win
+				end
+				if not win then
+					return
+				end
+				vim.api.nvim_win_set_buf(win, bufnr)
+				pcall(vim.api.nvim_win_set_cursor, win, { line, column - 1 })
+				-- Keep focus in the REPL when stepping from it (.n, .c), like nvim-dap does.
+				if vim.bo.filetype ~= "dap-repl" then
+					vim.api.nvim_set_current_win(win)
+				end
+				vim.api.nvim_win_call(win, function()
+					vim.cmd("normal! zv")
+				end)
 			end
 
 			local has_last_debug_config = false
 
 			dap.listeners.after.event_initialized["dapui_config"] = function()
 				has_last_debug_config = true
-				open_debug_ui()
+				goto_debug_tab()
 			end
 
 			local function focus_dap_element(element)
+				goto_debug_tab()
 				dapui.open({ layout = 2 })
 
 				local buffer = dapui.elements[element].buffer()
@@ -772,8 +824,15 @@ require("lazy").setup({
 				desc = "Debug: step out",
 			})
 
-			map("n", "<leader>du", dapui.toggle, {
-				desc = "Debug: toggle UI",
+			-- Switch between the debug tab and the tab you came from (created on first use).
+			map("n", "<leader>du", function()
+				if vim.api.nvim_get_current_tabpage() == debug_tab then
+					pcall(vim.cmd, "tabnext #")
+				else
+					goto_debug_tab()
+				end
+			end, {
+				desc = "Debug: switch to/from debug tab",
 			})
 
 			map("n", "<leader>dr", function()
