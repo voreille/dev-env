@@ -650,6 +650,13 @@ require("lazy").setup({
 
 			dap_python.setup(debug_python())
 			dap_python.test_runner = "pytest"
+			-- dap-python's built-in "file" / "file:args" entries set no cwd; run them from
+			-- :pwd (the repo root) so relative paths behave like in launch.json.
+			for _, c in ipairs(dap.configurations.python) do
+				if c.request == "launch" then
+					c.cwd = c.cwd or "${workspaceFolder}"
+				end
+			end
 			add_remote_python_targets(dap)
 
 			dapui.setup({
