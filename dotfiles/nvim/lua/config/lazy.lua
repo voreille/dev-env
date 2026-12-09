@@ -763,6 +763,13 @@ require("lazy").setup({
 				desc = "Debug: focus REPL",
 			})
 
+			-- Value of the word under the cursor (or the visual selection) in a float.
+			map({ "n", "v" }, "<leader>dh", function()
+				dapui.eval()
+			end, {
+				desc = "Debug: evaluate under cursor",
+			})
+
 			map("n", "<leader>dt", dap_python.test_method, {
 				desc = "Debug: test method",
 			})
