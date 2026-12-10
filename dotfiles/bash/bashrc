@@ -5,6 +5,16 @@ case $- in
   *) return ;;
 esac
 
+# Enable colored Bash prompt when using Kitty.
+if [[ "$TERM" == "xterm-kitty" ]]; then
+    PS1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+fi
+
+# Colored command output.
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+alias diff='diff --color=auto'
+
 # TinyTeX from bootstrap; its bin dir must be on PATH itself (tlmgr breaks through symlinks).
 for _tex_bin in "$HOME"/.local/opt/dev-env/tinytex/bin/*; do
   [[ -d "$_tex_bin" ]] && export PATH="$_tex_bin:$PATH"
