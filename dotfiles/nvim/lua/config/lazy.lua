@@ -115,6 +115,9 @@ end
 -- Start IPython in the current window and make it slime's target.
 local function ipython_start()
 	vim.cmd.enew()
+	-- When nvim narrows (tmux M-x pane), shrink the code window instead: a narrower
+	-- terminal truncates its scrollback for good.
+	vim.wo.winfixwidth = true
 	ipython.job = vim.fn.jobstart(ipython_cmd(), { term = true })
 	vim.g.slime_default_config = { jobid = ipython.job, pid = vim.fn.jobpid(ipython.job) }
 end
