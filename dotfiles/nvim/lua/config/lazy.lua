@@ -326,7 +326,8 @@ require("lazy").setup({
 		},
 		opts = {
 			filesystem = {
-				follow_current_file = { enabled = true },
+				-- Keep the tree where it is when switching buffers; <leader>e still reveals on open.
+				follow_current_file = { enabled = false },
 				use_libuv_file_watcher = true,
 			},
 			window = {
