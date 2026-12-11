@@ -5,12 +5,22 @@ opt.relativenumber = true
 opt.mouse = "a"
 opt.clipboard = "unnamedplus"
 
--- Without a usable clipboard tool (claude-box, SSH servers), copy through the terminal
--- with OSC 52 (tmux -> Alacritty). Paste returns the last yank instead of asking the
--- terminal, which Alacritty does not answer.
+-- Without a usable clipboard tool (SSH servers, claude-box), copy through the terminal
+-- with OSC 52 (tmux -> Kitty/Alacritty).
 local has_clipboard_tool = (vim.env.WAYLAND_DISPLAY and vim.fn.executable("wl-copy") == 1)
   or (vim.env.DISPLAY and (vim.fn.executable("xclip") == 1 or vim.fn.executable("xsel") == 1))
-if not has_clipboard_tool then
+if not has_clipboard_tool and vim.env.TMUX and vim.fn.executable("tmux") == 1 then
+  -- Inside tmux, yanks go to a tmux buffer, shared by every nvim and tmux copy mode, and
+  -- -w forwards them to the terminal with OSC 52. Paste reads that buffer. Not nvim's
+  -- built-in tmux provider: its paste first asks the terminal for its clipboard
+  -- (refresh-client -l), which made Kitty prompt and crashed tmux 3.2a.
+  vim.g.clipboard = {
+    name = "tmux",
+    copy = { ["+"] = { "tmux", "load-buffer", "-w", "-" }, ["*"] = { "tmux", "load-buffer", "-w", "-" } },
+    paste = { ["+"] = { "tmux", "save-buffer", "-" }, ["*"] = { "tmux", "save-buffer", "-" } },
+  }
+elseif not has_clipboard_tool then
+  -- Paste returns the last yank instead of asking the terminal, which Alacritty does not answer.
   local osc52 = require("vim.ui.clipboard.osc52")
   local last = { {}, "v" }
   local function copy(reg)
