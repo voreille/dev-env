@@ -202,6 +202,10 @@ require("lazy").setup({
 
 				-- Diffs: Dracula draws changed text in the dim comment colour with no background.
 				-- Shade the modified line faintly and the changed words as an orange block.
+				-- Added lines: faint green without a text colour, so syntax colours stay visible
+				-- (Dracula's dark-on-green turns a new file into one unreadable block).
+				DiffAdd = { bg = "#2b3d33" },
+				DiffDelete = { fg = "#5c3a44" },
 				DiffChange = { bg = "#3a3d4d" },
 				DiffText = { bg = "#ffb86c", fg = "#282a36", bold = true },
 
@@ -558,6 +562,22 @@ require("lazy").setup({
 			{ "<leader>gh", "<cmd>DiffviewFileHistory %<CR>", desc = "Git file history" },
 			{ "<leader>gH", "<cmd>DiffviewFileHistory<CR>", desc = "Git repo history" },
 			{ "<leader>gq", "<cmd>DiffviewClose<CR>", desc = "Git close diffview" },
+		},
+		opts = {
+			keymaps = {
+				-- In a diff window: <leader>gt drops the diff colours (plain code, e.g. to read a
+				-- new file) and brings them back. gf (built in) opens the file in the editing tab.
+				view = {
+					{
+						"n",
+						"<leader>gt",
+						function()
+							vim.cmd(vim.wo.diff and "diffoff" or "diffthis")
+						end,
+						{ desc = "Git toggle diff colours" },
+					},
+				},
+			},
 		},
 	},
 
