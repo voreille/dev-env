@@ -48,6 +48,10 @@ opt.updatetime = 250
 opt.timeoutlen = 400
 opt.splitright = true
 opt.splitbelow = true
+-- Highlight changed words in a modified line, not single characters
+-- (checkpoint -> pooling marks the whole word instead of scattered letters).
+opt.diffopt:remove("inline:char")
+opt.diffopt:append("inline:word")
 opt.scrolloff = 5
 opt.sidescrolloff = 5
 opt.completeopt = { "menu", "menuone", "noselect" }

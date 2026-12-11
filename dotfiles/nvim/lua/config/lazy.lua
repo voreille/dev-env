@@ -200,6 +200,11 @@ require("lazy").setup({
 				["@lsp.type.function.python"] = { fg = "#50fa7b" },
 				["@lsp.type.method.python"] = { fg = "#50fa7b" },
 
+				-- Diffs: Dracula draws changed text in the dim comment colour with no background.
+				-- Shade the modified line faintly and the changed words as an orange block.
+				DiffChange = { bg = "#3a3d4d" },
+				DiffText = { bg = "#ffb86c", fg = "#282a36", bold = true },
+
 				["@variable.parameter"] = {
 					fg = "#ffb86c",
 					italic = true,
