@@ -625,7 +625,8 @@ require("lazy").setup({
 		version = "1.*",
 
 		opts = {
-			keymap = { preset = "default" },
+			-- Tab accepts the menu item; with no menu it falls through to Copilot's Tab.
+			keymap = { preset = "super-tab" },
 
 			sources = {
 				default = { "lsp", "path", "snippets", "buffer" },
