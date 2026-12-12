@@ -209,6 +209,15 @@ require("lazy").setup({
 				DiffChange = { bg = "#3a3d4d" },
 				DiffText = { bg = "#ffb86c", fg = "#282a36", bold = true },
 
+				-- Markdown heading bars (render-markdown links them to the Diff* groups by default):
+				-- Dracula accents mixed 30% into the background.
+				RenderMarkdownH1Bg = { bg = "#554a70" },
+				RenderMarkdownH2Bg = { bg = "#34684b" },
+				RenderMarkdownH3Bg = { bg = "#466372" },
+				RenderMarkdownH4Bg = { bg = "#685546" },
+				RenderMarkdownH5Bg = { bg = "#684261" },
+				RenderMarkdownH6Bg = { bg = "#646850" },
+
 				["@variable.parameter"] = {
 					fg = "#ffb86c",
 					italic = true,
