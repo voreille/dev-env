@@ -36,9 +36,10 @@ local function project_python()
 	-- Prefer the nearest uv/venv environment above the buffer. In a uv workspace the
 	-- .venv sits at the workspace root, not next to each member's pyproject.toml.
 	-- Buffers that aren't files (term://, diffview://, unnamed) search from the cwd.
+	-- Stops before $HOME, so a ~/.venv doesn't win over an activated conda env.
 	local name = vim.api.nvim_buf_get_name(0)
 	local start = (name ~= "" and not name:find("://")) and vim.fs.dirname(name) or vim.fn.getcwd()
-	local venv = vim.fs.find(".venv", { upward = true, type = "directory", path = start })[1]
+	local venv = vim.fs.find(".venv", { upward = true, type = "directory", path = start, stop = vim.env.HOME })[1]
 	if venv then
 		table.insert(candidates, venv .. "/bin/python")
 	end
