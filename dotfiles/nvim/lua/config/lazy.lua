@@ -33,10 +33,14 @@ end
 local function project_python()
 	local candidates = {}
 
-	-- Prefer a project-local uv/venv environment.
-	local root = vim.fs.root(0, { "pyproject.toml", ".git" })
-	if root then
-		table.insert(candidates, root .. "/.venv/bin/python")
+	-- Prefer the nearest uv/venv environment above the buffer. In a uv workspace the
+	-- .venv sits at the workspace root, not next to each member's pyproject.toml.
+	-- Buffers that aren't files (term://, diffview://, unnamed) search from the cwd.
+	local name = vim.api.nvim_buf_get_name(0)
+	local start = (name ~= "" and not name:find("://")) and vim.fs.dirname(name) or vim.fn.getcwd()
+	local venv = vim.fs.find(".venv", { upward = true, type = "directory", path = start })[1]
+	if venv then
+		table.insert(candidates, venv .. "/bin/python")
 	end
 
 	-- Then an explicitly activated virtualenv.
@@ -372,7 +376,19 @@ require("lazy").setup({
 			},
 		},
 		keys = {
-			{ "<leader>e", "<cmd>Neotree toggle filesystem reveal left<CR>", desc = "Explorer" },
+			{
+				"<leader>e",
+				function()
+					-- From the tree: close it. Elsewhere: open/focus it on the current file (the
+					-- tree doesn't follow files on its own, see follow_current_file).
+					if vim.bo.filetype == "neo-tree" then
+						vim.cmd("Neotree close")
+					else
+						vim.cmd("Neotree reveal filesystem left")
+					end
+				end,
+				desc = "Explorer (reveal current file)",
+			},
 		},
 	},
 	{
