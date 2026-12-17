@@ -1,3 +1,4 @@
 # Neovim/Yazi/plugin state lives outside the repo.
 .DS_Store
 *.swp
+.claude-box.mounts
