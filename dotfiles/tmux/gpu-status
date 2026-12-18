@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Compact GPU summary for the tmux status bar: "G0 45% 52/94G  G1 0% 1/94G".
+# Prints nothing when nvidia-smi is missing or fails (no GPU, driver issue).
+command -v nvidia-smi >/dev/null 2>&1 || exit 0
+nvidia-smi --query-gpu=index,utilization.gpu,memory.used,memory.total \
+	--format=csv,noheader,nounits 2>/dev/null |
+	awk -F', *' '{ printf "%sG%s %s%% %.0f/%.0fG", (NR > 1 ? "  " : ""), $1, $2, $3 / 1024, $4 / 1024 }'
