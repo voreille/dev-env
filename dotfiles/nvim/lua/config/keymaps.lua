@@ -126,3 +126,51 @@ map("n", "<leader>tn", "<cmd>tabnew<CR>", { desc = "Tab: new" })
 map("n", "<leader>tq", "<cmd>tabclose<CR>", { desc = "Tab: close" })
 map("n", "<leader>to", "<cmd>tabonly<CR>", { desc = "Tab: close others" })
 map("n", "<leader>tl", "<cmd>tabs<CR>", { desc = "Tab: list" })
+
+-- Copy the dotted name under the cursor with its import alias expanded, to paste into a
+-- browser search: F.pad -> torch.nn.functional.pad (import torch.nn.functional as F).
+-- Python only for the expansion; elsewhere the name is copied as is.
+local function full_name_under_cursor()
+	local line = vim.api.nvim_get_current_line()
+	local col = vim.api.nvim_win_get_cursor(0)[2] + 1
+	-- Back over the whole dotted chain, forward only to the end of the current part.
+	local s, e = col, col
+	while s > 1 and line:sub(s - 1, s - 1):match("[%w_.]") do
+		s = s - 1
+	end
+	while e <= #line and line:sub(e, e):match("[%w_]") do
+		e = e + 1
+	end
+	local name = line:sub(s, e - 1):gsub("^%.+", "")
+	local head = name:match("^[%w_]+")
+	if not head or vim.bo.filetype ~= "python" then
+		return name
+	end
+	local rest = name:sub(#head + 1)
+	for _, l in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+		local mod, alias = l:match("^%s*import%s+([%w_.]+)%s+as%s+([%w_]+)")
+		if alias == head then
+			return mod .. rest
+		end
+		local from, items = l:match("^%s*from%s+([%w_.]+)%s+import%s+(.+)$")
+		if from then
+			for item in items:gsub("#.*", ""):gsub("[()]", ""):gmatch("[^,]+") do
+				local n, a = item:match("^%s*([%w_]+)%s+as%s+([%w_]+)%s*$")
+				n = n or item:match("^%s*([%w_]+)%s*$")
+				if (a or n) == head then
+					return from .. "." .. n .. rest
+				end
+			end
+		end
+	end
+	return name
+end
+
+map("n", "<leader>y", function()
+	local name = full_name_under_cursor()
+	if name == "" then
+		return
+	end
+	vim.fn.setreg("+", name)
+	vim.notify("Copied: " .. name)
+end, { desc = "Copy full name under cursor (for search)" })
