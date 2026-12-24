@@ -3,5 +3,6 @@
 prepend_keymap = [
   { on = [ "g", "w" ], run = "cd ~/workspaces", desc = "Go to ~/workspaces" },
   { on = [ "g", "n" ], run = "cd /mnt", desc = "Go to /mnt / NAS roots" },
+  { on = [ "g", "m" ], run = "cd /run/media/val/", desc = "Go to /run/media/USER" },
   { on = [ "<C-h>" ], run = "hidden toggle", desc = "Toggle hidden files" },
 ]
